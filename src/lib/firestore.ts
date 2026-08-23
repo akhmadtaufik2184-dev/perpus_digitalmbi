@@ -155,13 +155,24 @@ export const subscribeToLibrarySettings = (
 // CRUD OPERATIONS
 // ==========================================
 
+// Helper function to remove undefined fields which Firestore rejects
+const sanitizeForFirestore = <T extends Record<string, any>>(obj: T): Record<string, any> => {
+  const clean: Record<string, any> = {};
+  Object.keys(obj).forEach((key) => {
+    if (obj[key] !== undefined) {
+      clean[key] = obj[key];
+    }
+  });
+  return clean;
+};
+
 export const saveLibrarySettingsToFirestore = async (settings: LibraryProfileSettings): Promise<void> => {
   try {
     const docRef = doc(db, SETTINGS_COLLECTION, LIBRARY_CONFIG_DOC);
-    await setDoc(docRef, {
+    await setDoc(docRef, sanitizeForFirestore({
       ...settings,
       updatedAt: new Date().toISOString()
-    }, { merge: true });
+    }), { merge: true });
   } catch (error) {
     console.error('Error saving library settings to Firestore:', error);
     throw error;
@@ -171,7 +182,7 @@ export const saveLibrarySettingsToFirestore = async (settings: LibraryProfileSet
 export const saveBookToFirestore = async (book: Book): Promise<void> => {
   try {
     const docRef = doc(db, BOOKS_COLLECTION, book.id);
-    await setDoc(docRef, book, { merge: true });
+    await setDoc(docRef, sanitizeForFirestore(book), { merge: true });
   } catch (error) {
     console.error('Error saving book to Firestore:', error);
     throw error;
@@ -191,7 +202,7 @@ export const deleteBookFromFirestore = async (bookId: string): Promise<void> => 
 export const saveMemberToFirestore = async (member: LibraryMember): Promise<void> => {
   try {
     const docRef = doc(db, MEMBERS_COLLECTION, member.id);
-    await setDoc(docRef, member, { merge: true });
+    await setDoc(docRef, sanitizeForFirestore(member), { merge: true });
   } catch (error) {
     console.error('Error saving member to Firestore:', error);
     throw error;
@@ -212,7 +223,7 @@ export const saveBorrowedRecordToFirestore = async (record: BorrowedBook): Promi
   try {
     const recordId = record.id || `circ-${record.bookId}-${record.memberId || 'anon'}`;
     const docRef = doc(db, BORROWED_COLLECTION, recordId);
-    await setDoc(docRef, { ...record, id: recordId }, { merge: true });
+    await setDoc(docRef, sanitizeForFirestore({ ...record, id: recordId }), { merge: true });
   } catch (error) {
     console.error('Error saving borrowed record to Firestore:', error);
     throw error;
@@ -232,7 +243,7 @@ export const deleteBorrowedRecordFromFirestore = async (recordId: string): Promi
 export const saveVisitorLogToFirestore = async (log: VisitorLogRecord): Promise<void> => {
   try {
     const docRef = doc(db, VISITOR_COLLECTION, log.id);
-    await setDoc(docRef, log, { merge: true });
+    await setDoc(docRef, sanitizeForFirestore(log), { merge: true });
   } catch (error) {
     console.error('Error saving visitor log to Firestore:', error);
     throw error;

@@ -242,9 +242,7 @@ export default function App() {
 
     // 1. Books Real-time Listener
     const unsubBooks = subscribeToBooks((remoteBooks) => {
-      if (remoteBooks && remoteBooks.length > 0) {
-        setBooks(remoteBooks);
-      }
+      setBooks(remoteBooks && remoteBooks.length > 0 ? remoteBooks : INITIAL_BOOKS);
       setCloudSyncStatus('connected');
     }, (err) => {
       console.warn('Firestore books listener warning:', err);
@@ -253,9 +251,7 @@ export default function App() {
 
     // 2. Members Real-time Listener
     const unsubMembers = subscribeToMembers((remoteMembers) => {
-      if (remoteMembers && remoteMembers.length > 0) {
-        setMembers(remoteMembers);
-      }
+      setMembers(remoteMembers && remoteMembers.length > 0 ? remoteMembers : INITIAL_MEMBERS);
       setCloudSyncStatus('connected');
     }, (err) => {
       console.warn('Firestore members listener warning:', err);
@@ -264,9 +260,7 @@ export default function App() {
 
     // 3. Borrowed Records Real-time Listener
     const unsubBorrowed = subscribeToBorrowedRecords((remoteBorrowed) => {
-      if (remoteBorrowed && remoteBorrowed.length > 0) {
-        setBorrowedBooks(remoteBorrowed);
-      }
+      setBorrowedBooks(remoteBorrowed || []);
       setCloudSyncStatus('connected');
     }, (err) => {
       console.warn('Firestore borrowed records listener warning:', err);
@@ -275,9 +269,7 @@ export default function App() {
 
     // 4. Visitor Logs Real-time Listener
     const unsubVisitors = subscribeToVisitorLogs((remoteVisitors) => {
-      if (remoteVisitors && remoteVisitors.length > 0) {
-        setVisitorLogs(remoteVisitors);
-      }
+      setVisitorLogs(remoteVisitors || []);
       setCloudSyncStatus('connected');
     }, (err) => {
       console.warn('Firestore visitor logs listener warning:', err);
