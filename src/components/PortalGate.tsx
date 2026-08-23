@@ -112,7 +112,7 @@ export const PortalGate: React.FC<PortalGateProps> = ({
     );
 
     if (!matchedMember) {
-      setErrorMessage(`Kode unik "${cleanCode}" tidak terdaftar. Hubungi administrator/pustakawan untuk mendapatkan kode unik anggota atau gunakan Mode Tamu.`);
+      setErrorMessage(`Kode unik "${cleanCode}" tidak terdaftar. Untuk mendapatkan akun hubungi Kepala Perpustakaan atau Kepala MTs, atau silakan gunakan Mode Tamu.`);
       return;
     }
 
@@ -290,7 +290,7 @@ export const PortalGate: React.FC<PortalGateProps> = ({
                   className="w-full px-3.5 py-2.5 bg-slate-950/80 border border-indigo-500/50 rounded-xl text-sm font-mono font-bold text-amber-300 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase tracking-wide"
                 />
                 <p className="text-[11px] text-slate-400 mt-1.5">
-                  Gunakan kode unik yang telah didaftarkan oleh Super Admin (contoh: SISWA-1024, GURU-2048, MHS-3091, UMUM-4820).
+                  Untuk mendapatkan akun hubungi Kepala Perpustakaan atau Kepala MTs.
                 </p>
               </div>
 
