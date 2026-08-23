@@ -8,7 +8,8 @@ import {
   LibraryMember,
   VisitorLogRecord,
   LibraryProfileSettings,
-  DEFAULT_LIBRARY_SETTINGS
+  DEFAULT_LIBRARY_SETTINGS,
+  SearchField
 } from './types';
 import { INITIAL_BOOKS } from './data/books';
 import { INITIAL_MEMBERS } from './data/members';
@@ -64,7 +65,11 @@ import {
   ShieldCheck,
   KeyRound,
   Users,
-  X
+  X,
+  Building2,
+  RotateCcw,
+  BookText,
+  UserCheck
 } from 'lucide-react';
 
 export default function App() {
@@ -152,6 +157,9 @@ export default function App() {
 
   // --- UI States ---
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchField, setSearchField] = useState<SearchField>('all');
+  const [selectedAuthor, setSelectedAuthor] = useState<string>('Semua');
+  const [selectedPublisher, setSelectedPublisher] = useState<string>('Semua');
   const [selectedCategory, setSelectedCategory] = useState<Category>('Semua');
   const [sortBy, setSortBy] = useState<'popular' | 'rating' | 'newest' | 'title'>('popular');
   const [activeTab, setActiveTab] = useState<'catalog' | 'borrowed' | 'favorites' | 'history' | 'manage' | 'members' | 'reports'>('catalog');
@@ -174,6 +182,52 @@ export default function App() {
       const cat = (b.category || '').trim();
       if (cat) {
         map[cat] = (map[cat] || 0) + 1;
+      }
+    });
+    return map;
+  }, [books]);
+
+  // Dynamically compute list of authors that actually have books
+  const availableAuthors = useMemo(() => {
+    const set = new Set<string>();
+    books.forEach((b) => {
+      const a = (b.author || '').trim();
+      if (a) set.add(a);
+    });
+    const sorted = Array.from(set).sort((a, b) => a.localeCompare(b, 'id-ID'));
+    return ['Semua', ...sorted];
+  }, [books]);
+
+  // Dynamic count of books per author
+  const authorCounts = useMemo(() => {
+    const map: Record<string, number> = { Semua: books.length };
+    books.forEach((b) => {
+      const a = (b.author || '').trim();
+      if (a) {
+        map[a] = (map[a] || 0) + 1;
+      }
+    });
+    return map;
+  }, [books]);
+
+  // Dynamically compute list of publishers that actually have books
+  const availablePublishers = useMemo(() => {
+    const set = new Set<string>();
+    books.forEach((b) => {
+      const p = (b.publisher || '').trim();
+      if (p) set.add(p);
+    });
+    const sorted = Array.from(set).sort((a, b) => a.localeCompare(b, 'id-ID'));
+    return ['Semua', ...sorted];
+  }, [books]);
+
+  // Dynamic count of books per publisher
+  const publisherCounts = useMemo(() => {
+    const map: Record<string, number> = { Semua: books.length };
+    books.forEach((b) => {
+      const p = (b.publisher || '').trim();
+      if (p) {
+        map[p] = (map[p] || 0) + 1;
       }
     });
     return map;
@@ -922,14 +976,34 @@ export default function App() {
       result = result.filter((book) => favoriteIds.includes(book.id));
     }
 
-    // Filter by Search Query (Multi-field & multi-token search)
+    // Filter by Search Query & Search Field (Multi-field & multi-token search)
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       const tokens = q.split(/\s+/).filter(Boolean);
       result = result.filter((b) => {
-        const fullContent = `${b.title} ${b.author} ${b.publisher || ''} ${b.isbn || ''} ${b.category} ${b.synopsis} ${b.year || ''} ${b.chapters?.map(c => c.title + ' ' + c.content).join(' ') || ''}`.toLowerCase();
-        return tokens.every((token) => fullContent.includes(token));
+        let searchTarget = '';
+        if (searchField === 'title') {
+          searchTarget = (b.title || '').toLowerCase();
+        } else if (searchField === 'author') {
+          searchTarget = (b.author || '').toLowerCase();
+        } else if (searchField === 'publisher') {
+          searchTarget = (b.publisher || '').toLowerCase();
+        } else {
+          // 'all'
+          searchTarget = `${b.title} ${b.author} ${b.publisher || ''} ${b.isbn || ''} ${b.category} ${b.synopsis} ${b.year || ''} ${b.chapters?.map(c => c.title + ' ' + c.content).join(' ') || ''}`.toLowerCase();
+        }
+        return tokens.every((token) => searchTarget.includes(token));
       });
+    }
+
+    // Filter by Selected Author Dropdown
+    if (selectedAuthor !== 'Semua') {
+      result = result.filter((b) => (b.author || '').trim().toLowerCase() === selectedAuthor.trim().toLowerCase());
+    }
+
+    // Filter by Selected Publisher Dropdown
+    if (selectedPublisher !== 'Semua') {
+      result = result.filter((b) => (b.publisher || '').trim().toLowerCase() === selectedPublisher.trim().toLowerCase());
     }
 
     // Filter by Category Pill
@@ -946,7 +1020,7 @@ export default function App() {
     });
 
     return result;
-  }, [books, activeTab, searchQuery, selectedCategory, sortBy, activeBorrowedList, favoriteIds]);
+  }, [books, activeTab, searchQuery, searchField, selectedAuthor, selectedPublisher, selectedCategory, sortBy, activeBorrowedList, favoriteIds]);
 
   // If user has not passed through the portal gate yet
   if (!portalSession) {
@@ -985,6 +1059,8 @@ export default function App() {
         cloudSyncStatus={cloudSyncStatus}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
+        searchField={searchField}
+        setSearchField={setSearchField}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         borrowedCount={activeBorrowedList.length}
@@ -1085,11 +1161,11 @@ export default function App() {
               </div>
             </div>
 
-            {/* View Mode Section Header & Category Pills */}
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-xs mb-8">
+            {/* View Mode Section Header & Dedicated Search / Filter Toolbar */}
+            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-xs mb-8 space-y-4">
               
-              {/* Top Bar inside Card: Tab Title & Sort Select */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+              {/* 1. Top Bar inside Card: Tab Title & Active Count */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-100">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                     {activeTab === 'catalog' && (
@@ -1114,7 +1190,7 @@ export default function App() {
                     )}
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Menampilkan {filteredBooks.length} judul buku digital berkualitas.
+                    Menampilkan <strong className="text-slate-800 font-semibold">{filteredBooks.length}</strong> dari {books.length} judul buku digital berkualitas.
                   </p>
                 </div>
 
@@ -1138,9 +1214,240 @@ export default function App() {
                 )}
               </div>
 
-              {/* Category Filter Horizontal Scroll Pills */}
+              {/* 2. DEDICATED SEARCH & FILTER CONTROLS (Judul Buku, Penulis, Penerbit) */}
               {activeTab !== 'history' && (
-                <div className="pt-4 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <div className="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+                  
+                  {/* Search Field Target Selector Tabs */}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-semibold text-slate-600 flex items-center gap-1 mr-1">
+                        <Search className="w-3.5 h-3.5 text-indigo-600" /> Cari Berdasarkan:
+                      </span>
+                      <div className="inline-flex p-1 bg-slate-200/70 rounded-xl gap-1 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setSearchField('all')}
+                          className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer flex items-center gap-1 ${
+                            searchField === 'all'
+                              ? 'bg-white text-indigo-700 font-semibold shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <span>🔍 Semua Bidang</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSearchField('title')}
+                          className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer flex items-center gap-1 ${
+                            searchField === 'title'
+                              ? 'bg-indigo-600 text-white font-semibold shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <BookOpen className="w-3 h-3" />
+                          <span>Judul Buku</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSearchField('author')}
+                          className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer flex items-center gap-1 ${
+                            searchField === 'author'
+                              ? 'bg-indigo-600 text-white font-semibold shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <BookText className="w-3 h-3" />
+                          <span>Penulis</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSearchField('publisher')}
+                          className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer flex items-center gap-1 ${
+                            searchField === 'publisher'
+                              ? 'bg-indigo-600 text-white font-semibold shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          <Building2 className="w-3 h-3" />
+                          <span>Penerbit</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Reset Button if any filter is active */}
+                    {(searchQuery.trim() || selectedAuthor !== 'Semua' || selectedPublisher !== 'Semua' || selectedCategory !== 'Semua' || searchField !== 'all') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setSearchField('all');
+                          setSelectedAuthor('Semua');
+                          setSelectedPublisher('Semua');
+                          setSelectedCategory('Semua');
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer shrink-0"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reset Semua Filter</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Input Search & Dropdown Filters Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    
+                    {/* Search Text Input */}
+                    <div className="md:col-span-6 relative">
+                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={
+                          searchField === 'title'
+                            ? 'Ketik judul buku yang dicari...'
+                            : searchField === 'author'
+                            ? 'Ketik nama penulis / pengarang buku...'
+                            : searchField === 'publisher'
+                            ? 'Ketik nama penerbit buku...'
+                            : 'Cari judul, penulis, penerbit, ISBN, atau topik buku...'
+                        }
+                        className="w-full pl-10 pr-9 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-xs"
+                      />
+                      {searchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchQuery('')}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition cursor-pointer"
+                          title="Hapus pencarian"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Filter Penulis Dropdown */}
+                    <div className="md:col-span-3">
+                      <div className="relative">
+                        <select
+                          value={selectedAuthor}
+                          onChange={(e) => setSelectedAuthor(e.target.value)}
+                          className={`w-full py-2 pl-3 pr-8 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-xs truncate ${
+                            selectedAuthor !== 'Semua'
+                              ? 'bg-indigo-50/80 border-indigo-300 text-indigo-900 font-semibold'
+                              : 'bg-white border-slate-300 text-slate-700'
+                          }`}
+                        >
+                          <option value="Semua">✍️ Semua Penulis ({books.length})</option>
+                          {availableAuthors.filter(a => a !== 'Semua').map((author) => (
+                            <option key={author} value={author}>
+                              {author} ({authorCounts[author] || 0})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {/* Filter Penerbit Dropdown */}
+                    <div className="md:col-span-3">
+                      <div className="relative">
+                        <select
+                          value={selectedPublisher}
+                          onChange={(e) => setSelectedPublisher(e.target.value)}
+                          className={`w-full py-2 pl-3 pr-8 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-xs truncate ${
+                            selectedPublisher !== 'Semua'
+                              ? 'bg-indigo-50/80 border-indigo-300 text-indigo-900 font-semibold'
+                              : 'bg-white border-slate-300 text-slate-700'
+                          }`}
+                        >
+                          <option value="Semua">🏢 Semua Penerbit ({books.length})</option>
+                          {availablePublishers.filter(p => p !== 'Semua').map((publisher) => (
+                            <option key={publisher} value={publisher}>
+                              {publisher} ({publisherCounts[publisher] || 0})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                  </div>
+
+                  {/* Active Filter Chips Bar */}
+                  {(searchQuery.trim() || selectedAuthor !== 'Semua' || selectedPublisher !== 'Semua' || selectedCategory !== 'Semua') && (
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80 text-xs">
+                      <span className="text-slate-500 font-medium">Filter Aktif:</span>
+                      
+                      {/* Search Query Chip */}
+                      {searchQuery.trim() && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-100/80 text-indigo-800 border border-indigo-200 rounded-lg font-medium">
+                          <span>
+                            {searchField === 'title' ? 'Judul' : searchField === 'author' ? 'Penulis' : searchField === 'publisher' ? 'Penerbit' : 'Kata Kunci'}: <strong>"{searchQuery}"</strong>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSearchQuery('')}
+                            className="p-0.5 hover:bg-indigo-200 rounded-full transition cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      )}
+
+                      {/* Author Chip */}
+                      {selectedAuthor !== 'Semua' && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-100 text-purple-800 border border-purple-200 rounded-lg font-medium">
+                          <span>Penulis: <strong>{selectedAuthor}</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedAuthor('Semua')}
+                            className="p-0.5 hover:bg-purple-200 rounded-full transition cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      )}
+
+                      {/* Publisher Chip */}
+                      {selectedPublisher !== 'Semua' && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-medium">
+                          <span>Penerbit: <strong>{selectedPublisher}</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPublisher('Semua')}
+                            className="p-0.5 hover:bg-blue-200 rounded-full transition cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      )}
+
+                      {/* Category Chip */}
+                      {selectedCategory !== 'Semua' && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-medium">
+                          <span>Kategori: <strong>{selectedCategory}</strong></span>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCategory('Semua')}
+                            className="p-0.5 hover:bg-emerald-200 rounded-full transition cursor-pointer"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        </span>
+                      )}
+
+                      <span className="text-slate-500 ml-auto font-medium">
+                        ({filteredBooks.length} buku sesuai)
+                      </span>
+                    </div>
+                  )}
+
+                </div>
+              )}
+
+              {/* 3. Category Filter Horizontal Scroll Pills */}
+              {activeTab !== 'history' && (
+                <div className="pt-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
                   <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider pr-2 flex items-center gap-1 shrink-0">
                     <Filter className="w-3.5 h-3.5" /> Kategori ({availableCategories.length - 1}):
                   </span>
@@ -1165,27 +1472,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* Active Search Filter Banner */}
-              {searchQuery.trim() && (
-                <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 text-slate-700">
-                    <span className="flex items-center gap-1.5 font-medium bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-100">
-                      <Search className="w-3.5 h-3.5" />
-                      <span>Kata kunci: <strong>"{searchQuery}"</strong></span>
-                    </span>
-                    <span className="text-slate-500">
-                      ({filteredBooks.length} buku ditemukan)
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="text-indigo-600 hover:text-indigo-800 font-semibold hover:underline cursor-pointer flex items-center gap-1"
-                  >
-                    <X className="w-3.5 h-3.5" /> Hapus Pencarian
-                  </button>
-                </div>
-              )}
             </div>
 
             {/* 2. HISTORY TAB VIEW */}
@@ -1320,12 +1606,16 @@ export default function App() {
                       <button
                         onClick={() => {
                           setSearchQuery('');
+                          setSearchField('all');
+                          setSelectedAuthor('Semua');
+                          setSelectedPublisher('Semua');
                           setSelectedCategory('Semua');
                           setActiveTab('catalog');
                         }}
-                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition cursor-pointer"
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition cursor-pointer flex items-center gap-1.5"
                       >
-                        Reset Semua Filter
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reset Semua Filter & Pencarian</span>
                       </button>
                     </div>
                   </div>

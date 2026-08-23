@@ -35,6 +35,8 @@ export interface PortalUserSession {
 
 export const SUPER_ADMIN_CODE = 'akhmadtaufik84@';
 
+export type SearchField = 'all' | 'title' | 'author' | 'publisher';
+
 export type Category = string;
 
 export interface Chapter {

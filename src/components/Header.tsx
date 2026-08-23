@@ -27,11 +27,13 @@ import {
   Settings
 } from 'lucide-react';
 import { User as FirebaseUser } from 'firebase/auth';
-import { Book, PortalUserSession, LibraryProfileSettings, DEFAULT_LIBRARY_SETTINGS } from '../types';
+import { Book, PortalUserSession, LibraryProfileSettings, DEFAULT_LIBRARY_SETTINGS, SearchField } from '../types';
 
 interface HeaderProps {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+  searchField?: SearchField;
+  setSearchField?: (field: SearchField) => void;
   activeTab: 'catalog' | 'borrowed' | 'favorites' | 'history' | 'manage' | 'members' | 'reports';
   setActiveTab: (tab: 'catalog' | 'borrowed' | 'favorites' | 'history' | 'manage' | 'members' | 'reports') => void;
   borrowedCount: number;
@@ -60,6 +62,8 @@ const QUICK_SEARCH_TAGS = ['Agama', 'Fikih', 'SKI', 'Sains', 'Sejarah', 'Kemendi
 export const Header: React.FC<HeaderProps> = ({
   searchQuery,
   setSearchQuery,
+  searchField = 'all',
+  setSearchField,
   activeTab,
   setActiveTab,
   borrowedCount,
@@ -129,10 +133,19 @@ export const Header: React.FC<HeaderProps> = ({
     const tokens = q.split(/\s+/).filter(Boolean);
 
     return books.filter((b) => {
-      const searchTarget = `${b.title} ${b.author} ${b.publisher} ${b.category} ${b.isbn} ${b.synopsis}`.toLowerCase();
+      let searchTarget = '';
+      if (searchField === 'title') {
+        searchTarget = (b.title || '').toLowerCase();
+      } else if (searchField === 'author') {
+        searchTarget = (b.author || '').toLowerCase();
+      } else if (searchField === 'publisher') {
+        searchTarget = (b.publisher || '').toLowerCase();
+      } else {
+        searchTarget = `${b.title} ${b.author} ${b.publisher || ''} ${b.category || ''} ${b.isbn || ''} ${b.synopsis || ''}`.toLowerCase();
+      }
       return tokens.every((token) => searchTarget.includes(token));
     }).slice(0, 4);
-  }, [books, searchQuery]);
+  }, [books, searchQuery, searchField]);
 
   return (
     <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md text-white border-b border-slate-800 shadow-lg">
@@ -322,6 +335,41 @@ export const Header: React.FC<HeaderProps> = ({
             {isSearchFocused && (
               <div className="absolute left-0 right-0 top-full mt-2 bg-slate-900 border border-slate-700/90 rounded-2xl shadow-2xl overflow-hidden z-50 text-slate-200 animate-fade-in divide-y divide-slate-800">
                 
+                {/* Search Target Mode Selector */}
+                {setSearchField && (
+                  <div className="p-2.5 bg-slate-950/70 flex items-center justify-between gap-1.5 flex-wrap">
+                    <span className="text-[11px] text-slate-400 font-medium flex items-center gap-1">
+                      <SlidersHorizontal className="w-3 h-3 text-indigo-400" /> Cari di:
+                    </span>
+                    <div className="flex items-center gap-1 text-[11px]">
+                      {(
+                        [
+                          { id: 'all', label: 'Semua Bidang' },
+                          { id: 'title', label: 'Judul Buku' },
+                          { id: 'author', label: 'Penulis' },
+                          { id: 'publisher', label: 'Penerbit' },
+                        ] as const
+                      ).map((field) => (
+                        <button
+                          key={field.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchField(field.id);
+                            searchInputRef.current?.focus();
+                          }}
+                          className={`px-2 py-0.5 rounded-md font-medium transition cursor-pointer ${
+                            searchField === field.id
+                              ? 'bg-indigo-600 text-white shadow-xs'
+                              : 'bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                          }`}
+                        >
+                          {field.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* 1. Quick Tag Pills if search query is empty or short */}
                 {!searchQuery.trim() && (
                   <div className="p-3.5 space-y-2">
