@@ -396,6 +396,17 @@ export default function App() {
       sessionStorage.setItem('library_portal_auth', JSON.stringify(session));
     }
 
+    // Load favorites specific to this user if available
+    const userKey = session.memberId || session.uniqueCode || session.name;
+    const userFav = localStorage.getItem(`library_favorites_${userKey}`);
+    if (userFav) {
+      try {
+        setFavoriteIds(JSON.parse(userFav));
+      } catch (e) {
+        // keep current
+      }
+    }
+
     // Automatically record to Visitor Log
     const newVisitor: VisitorLogRecord = {
       id: `vis-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
@@ -505,6 +516,26 @@ export default function App() {
     }
   };
 
+  // Helper to check if a circulation record belongs to the currently logged in user session
+  const isRecordForCurrentSession = (record: BorrowedBook) => {
+    if (!portalSession) return false;
+    if (portalSession.role === 'guest') return false;
+
+    // Check by memberId
+    if (portalSession.memberId && record.memberId && portalSession.memberId === record.memberId) {
+      return true;
+    }
+    // Check by uniqueCode
+    if (portalSession.uniqueCode && record.memberCode && portalSession.uniqueCode.toUpperCase() === record.memberCode.toUpperCase()) {
+      return true;
+    }
+    // Check by name if memberCode matches generic or is absent
+    if (portalSession.name && record.memberName && portalSession.name.trim().toLowerCase() === record.memberName.trim().toLowerCase()) {
+      return true;
+    }
+    return false;
+  };
+
   // --- Borrow / Return Handlers ---
   const handleBorrowBook = (bookId: string, e?: React.MouseEvent): boolean => {
     if (e) e.stopPropagation();
@@ -514,14 +545,19 @@ export default function App() {
       return false;
     }
 
-    const existingIndex = borrowedBooks.findIndex((b) => b.bookId === bookId && !b.returnedAt);
+    // Check if THIS CURRENT USER is already borrowing this book
+    const existingIndex = borrowedBooks.findIndex(
+      (b) => b.bookId === bookId && !b.returnedAt && isRecordForCurrentSession(b)
+    );
     if (existingIndex !== -1) {
       showToast('Buku ini sudah berada di daftar buku dipinjam Anda.');
       return true;
     }
 
-    // Strict 1-Book Borrow Policy:
-    const activeBorrow = borrowedBooks.find((b) => !b.returnedAt);
+    // Strict 1-Book Borrow Policy PER USER:
+    const activeBorrow = borrowedBooks.find(
+      (b) => !b.returnedAt && isRecordForCurrentSession(b)
+    );
     if (activeBorrow && activeBorrow.bookId !== bookId) {
       const currentBook = books.find((b) => b.id === activeBorrow.bookId) || null;
       const targetBook = books.find((b) => b.id === bookId) || null;
@@ -538,6 +574,8 @@ export default function App() {
     const dueDate = new Date();
     dueDate.setDate(dueDate.getDate() + 14); // 14-day loan policy
 
+    const assignedMemberId = portalSession?.memberId || portalSession?.uniqueCode || `USR-${Date.now()}`;
+
     const newBorrow: BorrowedBook = {
       id: `circ-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
       bookId,
@@ -545,7 +583,7 @@ export default function App() {
       bookAuthor: targetBook?.author,
       bookIsbn: targetBook?.isbn,
       bookCategory: targetBook?.category,
-      memberId: portalSession?.memberId || portalSession?.uniqueCode || 'USR-01',
+      memberId: assignedMemberId,
       memberName: portalSession?.name || 'Anggota Perpustakaan',
       memberCode: portalSession?.uniqueCode || (portalSession?.isSuperAdmin ? 'SUPER-ADMIN' : 'ANGGOTA'),
       memberRole: portalSession?.memberRole || (portalSession?.isSuperAdmin ? 'staf' : 'siswa'),
@@ -575,7 +613,8 @@ export default function App() {
     
     setBorrowedBooks((prev) =>
       prev.map((item) => {
-        if (item.bookId === bookId && !item.returnedAt) {
+        // Return only the current member's record for this book
+        if (item.bookId === bookId && !item.returnedAt && isRecordForCurrentSession(item)) {
           updatedRecord = {
             ...item,
             returnedAt: new Date().toISOString(),
@@ -603,6 +642,8 @@ export default function App() {
     const dueDate = new Date();
     dueDate.setDate(dueDate.getDate() + 14);
 
+    const assignedMemberId = portalSession?.memberId || portalSession?.uniqueCode || `USR-${Date.now()}`;
+
     const newBorrow: BorrowedBook = {
       id: `circ-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
       bookId: targetBookId,
@@ -610,7 +651,7 @@ export default function App() {
       bookAuthor: targetBook?.author,
       bookIsbn: targetBook?.isbn,
       bookCategory: targetBook?.category,
-      memberId: portalSession?.memberId || portalSession?.uniqueCode || 'USR-01',
+      memberId: assignedMemberId,
       memberName: portalSession?.name || 'Anggota Perpustakaan',
       memberCode: portalSession?.uniqueCode || (portalSession?.isSuperAdmin ? 'SUPER-ADMIN' : 'ANGGOTA'),
       memberRole: portalSession?.memberRole || (portalSession?.isSuperAdmin ? 'staf' : 'siswa'),
@@ -627,7 +668,7 @@ export default function App() {
 
     setBorrowedBooks((prev) => {
       const updated = prev.map((item) => {
-        if (item.bookId === currentBookId && !item.returnedAt) {
+        if (item.bookId === currentBookId && !item.returnedAt && isRecordForCurrentSession(item)) {
           closedBorrowRecord = {
             ...item,
             returnedAt: now.toISOString(),
@@ -740,7 +781,7 @@ export default function App() {
     let updatedBorrow: BorrowedBook | null = null;
     setBorrowedBooks((prev) =>
       prev.map((item) => {
-        if (item.bookId === bookId && !item.returnedAt) {
+        if (item.bookId === bookId && !item.returnedAt && isRecordForCurrentSession(item)) {
           updatedBorrow = {
             ...item,
             currentChapterIndex: chapterIndex,
@@ -773,33 +814,45 @@ export default function App() {
     setActiveReadingBook(book);
   };
 
-  // Currently active borrowed book object (if any)
+  // Currently active borrowed book object for the logged in member (if any)
   const currentActiveBorrowedBook = useMemo(() => {
-    const activeBorrow = borrowedBooks.find((b) => !b.returnedAt);
+    if (!portalSession || portalSession.role === 'guest') return null;
+    const activeBorrow = borrowedBooks.find((b) => !b.returnedAt && isRecordForCurrentSession(b));
     if (!activeBorrow) return null;
     return books.find((b) => b.id === activeBorrow.bookId) || null;
-  }, [borrowedBooks, books]);
+  }, [borrowedBooks, books, portalSession]);
 
-  // Map borrowed book IDs that are active
+  // Map borrowed book IDs that are active for the current member session
   const activeBorrowedMap = useMemo(() => {
     const map = new Map<string, BorrowedBook>();
+    if (!portalSession || portalSession.role === 'guest') return map;
     borrowedBooks.forEach((item) => {
-      if (!item.returnedAt) {
+      if (!item.returnedAt && isRecordForCurrentSession(item)) {
         map.set(item.bookId, item);
       }
     });
     return map;
-  }, [borrowedBooks]);
+  }, [borrowedBooks, portalSession]);
 
-  // Active borrowed items
+  // Active borrowed items for the current member session
   const activeBorrowedList = useMemo(() => {
-    return borrowedBooks.filter((item) => !item.returnedAt);
-  }, [borrowedBooks]);
+    if (!portalSession || portalSession.role === 'guest') return [];
+    return borrowedBooks.filter((item) => !item.returnedAt && isRecordForCurrentSession(item));
+  }, [borrowedBooks, portalSession]);
 
-  // Completed books count
+  // User's own borrowing history (or all for super admin)
+  const userBorrowHistory = useMemo(() => {
+    if (!portalSession || portalSession.role === 'guest') return [];
+    if (portalSession.isSuperAdmin) {
+      return borrowedBooks;
+    }
+    return borrowedBooks.filter((item) => isRecordForCurrentSession(item));
+  }, [borrowedBooks, portalSession]);
+
+  // Completed books count for the current user
   const completedCount = useMemo(() => {
-    return borrowedBooks.filter((item) => item.progressPercent >= 100 || item.returnedAt).length;
-  }, [borrowedBooks]);
+    return userBorrowHistory.filter((item) => item.progressPercent >= 100 || item.returnedAt).length;
+  }, [userBorrowHistory]);
 
   // Filtered books logic for active tab & categories
   const filteredBooks = useMemo(() => {
@@ -1082,7 +1135,7 @@ export default function App() {
             {/* 2. HISTORY TAB VIEW */}
             {activeTab === 'history' ? (
               <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
-                {borrowedBooks.length === 0 ? (
+                {userBorrowHistory.length === 0 ? (
                   <div className="text-center py-16">
                     <div className="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4">
                       <Clock className="w-8 h-8" />
@@ -1100,9 +1153,16 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <h3 className="text-sm font-bold text-slate-800 mb-3">Aktivitas Peminjaman Terakhir</h3>
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-slate-800">
+                        {portalSession.isSuperAdmin ? 'Semua Riwayat Peminjaman (Super Admin)' : 'Aktivitas Peminjaman Saya'}
+                      </h3>
+                      <span className="text-xs text-slate-500 font-medium">
+                        {userBorrowHistory.length} total catatan
+                      </span>
+                    </div>
                     <div className="divide-y divide-slate-100">
-                      {borrowedBooks.map((item, idx) => {
+                      {userBorrowHistory.map((item, idx) => {
                         const book = books.find((b) => b.id === item.bookId);
                         if (!book) return null;
 
@@ -1120,6 +1180,11 @@ export default function App() {
                               <div>
                                 <h4 className="font-semibold text-slate-900 text-sm">{book.title}</h4>
                                 <p className="text-xs text-slate-500">{book.author} &bull; {book.category}</p>
+                                {portalSession.isSuperAdmin && (
+                                  <p className="text-[11px] text-indigo-600 font-medium mt-0.5">
+                                    Peminjam: {item.memberName} ({item.memberCode})
+                                  </p>
+                                )}
                                 <div className="flex items-center gap-3 mt-1.5 text-[11px] text-slate-400">
                                   <span>Dipinjam: {new Date(item.borrowedAt).toLocaleDateString('id-ID')}</span>
                                   <span>&bull;</span>
