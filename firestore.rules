@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Books Collection: Public read, open write for management
+    match /books/{bookId} {
+      allow read, write: if true;
+    }
+
+    // Members Collection: Registered members lookup & management
+    match /members/{memberId} {
+      allow read, write: if true;
+    }
+
+    // Borrowed Records / Circulation Logs
+    match /borrowed_records/{recordId} {
+      allow read, write: if true;
+    }
+
+    // Visitor Logs / Buku Tamu
+    match /visitor_logs/{logId} {
+      allow read, write: if true;
+    }
+
+    // Library Profile & Settings
+    match /settings/{settingId} {
+      allow read, write: if true;
+    }
+  }
+}

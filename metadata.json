@@ -1,0 +1,6 @@
+{
+  "name": "Perpustakaan Digital",
+  "description": "Aplikasi perpustakaan digital sederhana untuk mencari, meminjam, membaca, dan mengelola koleksi buku digital.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

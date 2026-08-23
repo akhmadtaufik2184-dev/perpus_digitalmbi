@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "books": {
+      "title": "Books",
+      "description": "Library book catalog and digital e-book collection",
+      "type": "collection",
+      "fields": {
+        "title": { "type": "string", "description": "Title of the book" },
+        "author": { "type": "string", "description": "Author or writer" },
+        "category": { "type": "string", "description": "Category or genre" },
+        "description": { "type": "string", "description": "Synopsis or summary" },
+        "isbn": { "type": "string", "description": "ISBN code" },
+        "publisher": { "type": "string", "description": "Publisher name" },
+        "year": { "type": "number", "description": "Publication year" },
+        "pages": { "type": "number", "description": "Total pages" },
+        "coverUrl": { "type": "string", "description": "Cover image URL" },
+        "driveFileId": { "type": "string", "description": "Google Drive PDF File ID" },
+        "driveDirectLink": { "type": "string", "description": "Google Drive PDF Direct URL" },
+        "driveViewerLink": { "type": "string", "description": "Google Drive PDF Viewer URL" },
+        "rating": { "type": "number", "description": "Average rating" },
+        "totalReaders": { "type": "number", "description": "Total reader counter" },
+        "isPopular": { "type": "boolean", "description": "Popular flag" },
+        "chapters": { "type": "array", "description": "Chapters or sections" },
+        "updatedAt": { "type": "string", "description": "Last updated timestamp" }
+      }
+    },
+    "members": {
+      "title": "Members",
+      "description": "Registered library members (students, teachers, staff)",
+      "type": "collection",
+      "fields": {
+        "uniqueCode": { "type": "string", "description": "NISN or NIP unique identifier" },
+        "name": { "type": "string", "description": "Full name" },
+        "role": { "type": "string", "description": "siswa | guru | staf" },
+        "email": { "type": "string", "description": "Email address" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "institutionName": { "type": "string", "description": "Class or School/Institution name" },
+        "avatar": { "type": "string", "description": "Avatar photo URL" },
+        "joinedAt": { "type": "string", "description": "Registration date" },
+        "isActive": { "type": "boolean", "description": "Active status" },
+        "notes": { "type": "string", "description": "Additional notes" }
+      }
+    },
+    "borrowed_records": {
+      "title": "Borrowed Records",
+      "description": "Circulation logs and loan history",
+      "type": "collection",
+      "fields": {
+        "bookId": { "type": "string", "description": "Book ID reference" },
+        "bookTitle": { "type": "string", "description": "Book title snapshot" },
+        "bookAuthor": { "type": "string", "description": "Book author snapshot" },
+        "bookIsbn": { "type": "string", "description": "Book ISBN snapshot" },
+        "bookCategory": { "type": "string", "description": "Book category snapshot" },
+        "memberId": { "type": "string", "description": "Member identifier" },
+        "memberName": { "type": "string", "description": "Member full name" },
+        "memberCode": { "type": "string", "description": "Member unique code / NISN" },
+        "memberRole": { "type": "string", "description": "Member role" },
+        "memberInstitution": { "type": "string", "description": "Class or institution" },
+        "borrowedAt": { "type": "string", "description": "Borrow timestamp" },
+        "dueDate": { "type": "string", "description": "Return deadline" },
+        "returnedAt": { "type": "string", "description": "Actual return timestamp" },
+        "currentPage": { "type": "number", "description": "Current reading page" },
+        "progressPercent": { "type": "number", "description": "Reading progress percentage" },
+        "notes": { "type": "string", "description": "Transaction note" }
+      }
+    },
+    "visitor_logs": {
+      "title": "Visitor Logs",
+      "description": "Library visitor guestbook attendance records",
+      "type": "collection",
+      "fields": {
+        "name": { "type": "string", "description": "Visitor full name" },
+        "uniqueCode": { "type": "string", "description": "Visitor ID or NISN/NIP" },
+        "role": { "type": "string", "description": "Category or role" },
+        "institutionOrClass": { "type": "string", "description": "Institution or class" },
+        "purpose": { "type": "string", "description": "Visit purpose" },
+        "enteredAt": { "type": "string", "description": "Check-in timestamp" }
+      }
+    },
+    "settings": {
+      "title": "Library Profile & Settings",
+      "description": "Configuration for library branding, headmaster, head of library, officer, address and PDF header",
+      "type": "collection",
+      "fields": {
+        "libraryName": { "type": "string", "description": "Library name" },
+        "institutionName": { "type": "string", "description": "School / Madrasah institution name" },
+        "parentOrganization": { "type": "string", "description": "Parent foundation or ministry" },
+        "logoUrl": { "type": "string", "description": "Library / School logo URL or icon" },
+        "address": { "type": "string", "description": "Full official address" },
+        "phone": { "type": "string", "description": "Phone contact number" },
+        "email": { "type": "string", "description": "Official email address" },
+        "website": { "type": "string", "description": "Website URL" },
+        "headmasterName": { "type": "string", "description": "Headmaster / Kepala Madrasah full name" },
+        "headmasterNip": { "type": "string", "description": "Headmaster NIP / NPK / NIK" },
+        "headOfLibraryName": { "type": "string", "description": "Head of Library / Kepala Perpustakaan full name" },
+        "headOfLibraryNip": { "type": "string", "description": "Head of Library NIP / NPK" },
+        "circulationOfficerName": { "type": "string", "description": "Circulation Officer / Petugas Perpustakaan" },
+        "circulationOfficerNip": { "type": "string", "description": "Circulation Officer NIP" },
+        "accreditation": { "type": "string", "description": "Accreditation status" },
+        "updatedAt": { "type": "string", "description": "Last updated timestamp" }
+      }
+    }
+  }
+}
