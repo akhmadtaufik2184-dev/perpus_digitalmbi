@@ -122,17 +122,7 @@ export default function App() {
     return INITIAL_VISITOR_LOGS;
   });
 
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
-    const saved = localStorage.getItem('library_favorites');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        return ['b1', 'b3'];
-      }
-    }
-    return ['b1', 'b3'];
-  });
+  const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
 
   const [members, setMembers] = useState<LibraryMember[]>(() => {
     const saved = localStorage.getItem('library_members');
@@ -344,9 +334,68 @@ export default function App() {
     localStorage.setItem('library_visitor_logs', JSON.stringify(visitorLogs));
   }, [visitorLogs]);
 
+  // Helper to get storage key for user favorites
+  const getUserStorageKey = (session: PortalUserSession | null) => {
+    if (!session) return 'guest';
+    if (session.isSuperAdmin) return 'super_admin';
+    return session.memberId || session.uniqueCode || session.name || 'guest';
+  };
+
+  // Sync favorites specifically for the current active portal session
   useEffect(() => {
-    localStorage.setItem('library_favorites', JSON.stringify(favoriteIds));
-  }, [favoriteIds]);
+    if (!portalSession || portalSession.role === 'guest') {
+      const guestFav = localStorage.getItem('library_favorites_guest');
+      if (guestFav) {
+        try {
+          setFavoriteIds(JSON.parse(guestFav));
+        } catch (e) {
+          setFavoriteIds([]);
+        }
+      } else {
+        setFavoriteIds([]);
+      }
+      return;
+    }
+
+    const userKey = getUserStorageKey(portalSession);
+
+    if (portalSession.isSuperAdmin) {
+      const adminFav = localStorage.getItem('library_favorites_super_admin');
+      if (adminFav) {
+        try {
+          setFavoriteIds(JSON.parse(adminFav));
+        } catch (e) {
+          setFavoriteIds([]);
+        }
+      } else {
+        setFavoriteIds([]);
+      }
+      return;
+    }
+
+    // Check member in members list
+    const currentMember = members.find(
+      (m) =>
+        (portalSession.memberId && m.id === portalSession.memberId) ||
+        (portalSession.uniqueCode && m.uniqueCode.toUpperCase() === portalSession.uniqueCode.toUpperCase())
+    );
+
+    if (currentMember && Array.isArray(currentMember.favoriteBookIds)) {
+      setFavoriteIds(currentMember.favoriteBookIds);
+      localStorage.setItem(`library_favorites_${userKey}`, JSON.stringify(currentMember.favoriteBookIds));
+    } else {
+      const userFav = localStorage.getItem(`library_favorites_${userKey}`);
+      if (userFav) {
+        try {
+          setFavoriteIds(JSON.parse(userFav));
+        } catch (e) {
+          setFavoriteIds([]);
+        }
+      } else {
+        setFavoriteIds([]);
+      }
+    }
+  }, [portalSession, members]);
 
   useEffect(() => {
     localStorage.setItem('library_members', JSON.stringify(members));
@@ -394,17 +443,6 @@ export default function App() {
       localStorage.setItem('library_portal_auth', JSON.stringify(session));
     } else {
       sessionStorage.setItem('library_portal_auth', JSON.stringify(session));
-    }
-
-    // Load favorites specific to this user if available
-    const userKey = session.memberId || session.uniqueCode || session.name;
-    const userFav = localStorage.getItem(`library_favorites_${userKey}`);
-    if (userFav) {
-      try {
-        setFavoriteIds(JSON.parse(userFav));
-      } catch (e) {
-        // keep current
-      }
     }
 
     // Automatically record to Visitor Log
@@ -698,13 +736,31 @@ export default function App() {
   const handleToggleFavorite = (bookId: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
 
-    if (favoriteIds.includes(bookId)) {
-      setFavoriteIds(favoriteIds.filter((id) => id !== bookId));
-      showToast('Dihapus dari daftar favorit.');
-    } else {
-      setFavoriteIds([...favoriteIds, bookId]);
-      showToast('Ditambahkan ke daftar favorit!');
+    const userKey = getUserStorageKey(portalSession);
+    const isFav = favoriteIds.includes(bookId);
+    const newFavIds = isFav ? favoriteIds.filter((id) => id !== bookId) : [...favoriteIds, bookId];
+
+    setFavoriteIds(newFavIds);
+    localStorage.setItem(`library_favorites_${userKey}`, JSON.stringify(newFavIds));
+
+    // If a registered member is logged in, sync favoriteBookIds to member state and cloud database
+    if (portalSession && portalSession.role !== 'guest' && !portalSession.isSuperAdmin) {
+      const currentMember = members.find(
+        (m) =>
+          (portalSession.memberId && m.id === portalSession.memberId) ||
+          (portalSession.uniqueCode && m.uniqueCode.toUpperCase() === portalSession.uniqueCode.toUpperCase())
+      );
+      if (currentMember) {
+        const updatedMember: LibraryMember = {
+          ...currentMember,
+          favoriteBookIds: newFavIds,
+        };
+        setMembers((prev) => prev.map((m) => (m.id === currentMember.id ? updatedMember : m)));
+        saveMemberToFirestore(updatedMember).catch(console.error);
+      }
     }
+
+    showToast(isFav ? 'Dihapus dari daftar favorit.' : 'Ditambahkan ke daftar favorit!');
   };
 
   const handleAddBook = (newBook: Book) => {

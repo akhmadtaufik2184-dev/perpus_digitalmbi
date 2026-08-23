@@ -16,6 +16,7 @@ export interface LibraryMember {
   registeredAt: string; // ISO
   lastLoginAt?: string;
   borrowLimit?: number;
+  favoriteBookIds?: string[];
   notes?: string;
 }
 
