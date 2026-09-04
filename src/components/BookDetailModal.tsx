@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Star, Bookmark, BookOpen, Clock, Calendar, Hash, Building2, CheckCircle2, UserCheck, Share2, Trash2, KeyRound, Info, Edit3 } from 'lucide-react';
 import { Book, BorrowedBook } from '../types';
+import { BookCover } from './BookCover';
 
 interface BookDetailModalProps {
   book: Book | null;
@@ -101,60 +102,68 @@ export const BookDetailModal: React.FC<BookDetailModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 sm:p-8 max-h-[80vh] overflow-y-auto">
-          <div className="flex flex-col md:flex-row gap-6 md:gap-8">
+        <div className="p-4 sm:p-8 max-h-[80vh] overflow-y-auto">
+          <div className="flex flex-col md:flex-row gap-4 sm:gap-8">
             
-            {/* Book Cover Visual */}
-            <div className="w-full md:w-52 shrink-0 flex flex-col items-center">
-              <div className="relative aspect-[3/4] w-48 md:w-full rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-slate-100">
-                <img
+            {/* Book Cover Visual & Compact Mobile View */}
+            <div className="flex flex-row md:flex-col items-center md:items-start gap-3 sm:gap-4 md:w-52 shrink-0">
+              <div className="relative aspect-[3/4] w-24 sm:w-32 md:w-full rounded-xl sm:rounded-2xl overflow-hidden shadow-md border border-slate-200 bg-slate-900 shrink-0">
+                <BookCover
                   src={book.coverUrl}
-                  alt={book.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover"
+                  title={book.title}
+                  author={book.author}
+                  category={book.category}
+                  year={book.year}
+                  coverBgColor={book.coverBgColor}
+                  variant="modal"
                 />
               </div>
 
-              {/* Status Badge */}
-              <div className="mt-4 w-full text-center">
+              {/* Status Badge & Mobile Info Preview */}
+              <div className="flex-1 md:w-full space-y-1.5 sm:space-y-2">
+                <div className="md:hidden">
+                  <h2 className="text-base font-bold text-slate-900 leading-snug line-clamp-2">{book.title}</h2>
+                  <p className="text-xs text-indigo-600 font-medium mt-0.5">{book.author}</p>
+                </div>
+
                 {isGuest ? (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-200 w-full justify-center">
-                    <BookOpen className="w-4 h-4" /> Pratinjau Sinopsis
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg sm:rounded-xl bg-amber-50 text-amber-700 text-[11px] sm:text-xs font-semibold border border-amber-200 w-full justify-center">
+                    <BookOpen className="w-3.5 h-3.5" /> Pratinjau Sinopsis
                   </div>
                 ) : isBorrowed ? (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-200 w-full justify-center">
-                    <Clock className="w-4 h-4" /> Sedang Dipinjam
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg sm:rounded-xl bg-amber-50 text-amber-700 text-[11px] sm:text-xs font-semibold border border-amber-200 w-full justify-center">
+                    <Clock className="w-3.5 h-3.5" /> Sedang Dipinjam
                   </div>
                 ) : (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold border border-emerald-200 w-full justify-center">
-                    <CheckCircle2 className="w-4 h-4" /> Tersedia Dipinjam
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg sm:rounded-xl bg-emerald-50 text-emerald-700 text-[11px] sm:text-xs font-semibold border border-emerald-200 w-full justify-center">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Tersedia Dipinjam
                   </div>
                 )}
               </div>
             </div>
 
             {/* Book Info & Details */}
-            <div className="flex-1 space-y-5">
-              <div>
+            <div className="flex-1 space-y-4 sm:space-y-5">
+              <div className="hidden md:block">
                 <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">{book.title}</h2>
                 <p className="text-sm font-medium text-slate-600 mt-1">Penulis: <span className="text-indigo-600">{book.author}</span></p>
               </div>
 
               {/* Rating & Stats */}
-              <div className="flex flex-wrap items-center gap-4 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
-                <div className="flex items-center gap-1.5 text-amber-500 font-bold">
-                  <Star className="w-4 h-4 fill-amber-400" />
+              <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-[11px] sm:text-xs bg-slate-50 p-2.5 sm:p-3 rounded-xl border border-slate-100">
+                <div className="flex items-center gap-1 text-amber-500 font-bold">
+                  <Star className="w-3.5 h-3.5 fill-amber-400" />
                   <span>{book.rating}</span>
-                  <span className="text-slate-400 font-normal">({book.ratingCount} ulasan)</span>
+                  <span className="text-slate-400 font-normal">({book.ratingCount})</span>
                 </div>
-                <div className="w-px h-4 bg-slate-200" />
+                <div className="w-px h-3.5 bg-slate-200" />
                 <div className="flex items-center gap-1 text-slate-600">
-                  <BookOpen className="w-4 h-4 text-slate-400" />
-                  <span>{book.pageCount} Halaman</span>
+                  <BookOpen className="w-3.5 h-3.5 text-slate-400" />
+                  <span>{book.pageCount} Hal</span>
                 </div>
-                <div className="w-px h-4 bg-slate-200" />
+                <div className="w-px h-3.5 bg-slate-200" />
                 <div className="flex items-center gap-1 text-slate-600">
-                  <Calendar className="w-4 h-4 text-slate-400" />
+                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
                   <span>Tahun {book.year}</span>
                 </div>
               </div>

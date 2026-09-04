@@ -110,7 +110,7 @@ export function generateDrivePreviewUrl(input: string): string {
 export function generateDriveThumbnailUrl(input: string): string {
   const fileId = extractDriveFileId(input);
   if (fileId) {
-    return `https://drive.google.com/thumbnail?id=${fileId}&sz=w600`;
+    return `https://lh3.googleusercontent.com/d/${fileId}`;
   }
   return '';
 }

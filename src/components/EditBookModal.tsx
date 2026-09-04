@@ -517,13 +517,13 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
 
           {/* TAB 2: EDIT SAMPUL BUKU */}
           {activeTab === 'cover' && (
-            <div className="space-y-6 animate-fade-in text-xs sm:text-sm">
-              <div className="flex flex-col sm:flex-row gap-6 items-start">
+            <div className="space-y-4 sm:space-y-6 animate-fade-in text-xs sm:text-sm">
+              <div className="flex flex-row sm:flex-row gap-3 sm:gap-6 items-start">
                 
                 {/* Live Preview Card */}
-                <div className="w-full sm:w-48 shrink-0 flex flex-col items-center">
-                  <p className="text-xs font-semibold text-slate-500 mb-2">Pratinjau Sampul</p>
-                  <div className="aspect-[3/4] w-40 sm:w-full rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-slate-100 relative group">
+                <div className="w-24 sm:w-48 shrink-0 flex flex-col items-center">
+                  <p className="text-[11px] sm:text-xs font-semibold text-slate-500 mb-1.5">Pratinjau</p>
+                  <div className="aspect-[3/4] w-24 sm:w-full rounded-xl sm:rounded-2xl overflow-hidden shadow-md sm:shadow-lg border border-slate-200 bg-slate-100 relative group">
                     <img
                       src={coverUrl}
                       alt="Pratinjau Sampul"
@@ -537,17 +537,17 @@ export const EditBookModal: React.FC<EditBookModalProps> = ({
                 </div>
 
                 {/* Cover Controls */}
-                <div className="flex-1 space-y-4 w-full">
+                <div className="flex-1 space-y-3 sm:space-y-4 w-full">
                   <div>
-                    <label className="block font-semibold text-slate-800 mb-1.5">
-                      URL Gambar Sampul (Direct Link / CDN)
+                    <label className="block font-semibold text-slate-800 mb-1">
+                      URL Gambar Sampul
                     </label>
                     <input
                       type="url"
                       value={coverUrl}
                       onChange={(e) => setCoverUrl(e.target.value)}
                       placeholder="https://images.unsplash.com/..."
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 text-slate-800 text-xs font-mono"
+                      className="w-full px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50/50 text-slate-800 text-xs font-mono"
                     />
                   </div>
 

@@ -10,6 +10,7 @@ import {
   CheckCircle2 
 } from 'lucide-react';
 import { Book } from '../types';
+import { BookCover } from './BookCover';
 
 interface BorrowLimitModalProps {
   isOpen: boolean;
@@ -76,12 +77,16 @@ export const BorrowLimitModal: React.FC<BorrowLimitModalProps> = ({
                   Buku yang Sedang Anda Pinjam:
                 </span>
                 <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200/90 flex items-center gap-3.5">
-                  <img
-                    src={currentBook.coverUrl}
-                    alt={currentBook.title}
-                    referrerPolicy="no-referrer"
-                    className="w-12 h-16 object-cover rounded-xl bg-slate-200 shrink-0 shadow-xs"
-                  />
+                  <div className="w-12 h-16 rounded-xl overflow-hidden shrink-0 shadow-xs">
+                    <BookCover
+                      src={currentBook.coverUrl}
+                      title={currentBook.title}
+                      author={currentBook.author}
+                      category={currentBook.category}
+                      coverBgColor={currentBook.coverBgColor}
+                      variant="thumb"
+                    />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">
                       Aktif Dipinjam
@@ -112,12 +117,16 @@ export const BorrowLimitModal: React.FC<BorrowLimitModalProps> = ({
                 Buku Baru yang Ingin Dipinjam:
               </span>
               <div className="p-3 bg-indigo-50/50 rounded-2xl border border-indigo-200 flex items-center gap-3.5">
-                <img
-                  src={targetBook.coverUrl}
-                  alt={targetBook.title}
-                  referrerPolicy="no-referrer"
-                  className="w-12 h-16 object-cover rounded-xl bg-slate-200 shrink-0 shadow-xs"
-                />
+                <div className="w-12 h-16 rounded-xl overflow-hidden shrink-0 shadow-xs">
+                  <BookCover
+                    src={targetBook.coverUrl}
+                    title={targetBook.title}
+                    author={targetBook.author}
+                    category={targetBook.category}
+                    coverBgColor={targetBook.coverBgColor}
+                    variant="thumb"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800">
                     Buku Pilihan Baru

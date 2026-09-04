@@ -21,6 +21,7 @@ import {
   Eye
 } from 'lucide-react';
 import { Book } from '../types';
+import { BookCover } from './BookCover';
 import { 
   fetchDriveFolderFiles, 
   driveFileToBook, 
@@ -254,6 +255,13 @@ export const GoogleDriveImportModal: React.FC<GoogleDriveImportModalProps> = ({
                 <span>Langsung Impor 1 Folder Penuh ({files.length} Buku)</span>
               </button>
             )}
+
+            <div className="w-full mt-1 pt-2 border-t border-indigo-500/20 text-[11px] text-slate-300 flex items-center gap-1.5">
+              <span className="text-amber-400 font-bold shrink-0">💡 Tips Akses HP Guru/Siswa:</span>
+              <span className="text-slate-300">
+                Pastikan berkas/folder Google Drive diatur ke <strong>"Siapa saja yang memiliki link"</strong> (Akses Publik / Lihat Saja) agar gambar sampul buku dan isi PDF dapat terbuka di HP tanpa kendala login akun Google.
+              </span>
+            </div>
           </div>
         </div>
 
@@ -366,13 +374,15 @@ export const GoogleDriveImportModal: React.FC<GoogleDriveImportModalProps> = ({
 
                       {/* Mini Thumbnail Cover */}
                       <div className="w-14 h-20 rounded-lg overflow-hidden shrink-0 bg-slate-800 border border-slate-700 relative shadow-md">
-                        <img
+                        <BookCover
                           src={bookMeta.coverUrl}
-                          alt={bookMeta.title}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
+                          title={bookMeta.title}
+                          author={bookMeta.author}
+                          category={bookMeta.category}
+                          coverBgColor={bookMeta.coverBgColor}
+                          variant="thumb"
                         />
-                        <span className="absolute bottom-0 inset-x-0 bg-slate-950/80 text-[8px] font-bold text-center py-0.5 text-indigo-300 uppercase">
+                        <span className="absolute bottom-0 inset-x-0 bg-slate-950/80 text-[8px] font-bold text-center py-0.5 text-indigo-300 uppercase z-20">
                           PDF
                         </span>
                       </div>
@@ -491,12 +501,16 @@ export const GoogleDriveImportModal: React.FC<GoogleDriveImportModalProps> = ({
             </div>
 
             <div className="flex gap-4 items-start">
-              <img
-                src={previewBookDetail.coverUrl}
-                alt={previewBookDetail.title}
-                referrerPolicy="no-referrer"
-                className="w-20 h-28 object-cover rounded-xl shadow-md shrink-0 bg-slate-800"
-              />
+              <div className="w-20 h-28 rounded-xl overflow-hidden shadow-md shrink-0 bg-slate-800">
+                <BookCover
+                  src={previewBookDetail.coverUrl}
+                  title={previewBookDetail.title}
+                  author={previewBookDetail.author}
+                  category={previewBookDetail.category}
+                  coverBgColor={previewBookDetail.coverBgColor}
+                  variant="thumb"
+                />
+              </div>
               <div className="min-w-0 space-y-1">
                 <h4 className="font-bold text-sm text-white leading-tight">{previewBookDetail.title}</h4>
                 <p className="text-xs text-indigo-300 font-medium">Penulis: {previewBookDetail.author}</p>

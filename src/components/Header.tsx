@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { User as FirebaseUser } from 'firebase/auth';
 import { Book, PortalUserSession, LibraryProfileSettings, DEFAULT_LIBRARY_SETTINGS, SearchField } from '../types';
+import { BookCover } from './BookCover';
 
 interface HeaderProps {
   searchQuery: string;
@@ -416,12 +417,16 @@ export const Header: React.FC<HeaderProps> = ({
                           }}
                           className="flex items-center gap-3 p-2 hover:bg-slate-800/90 rounded-xl transition cursor-pointer group"
                         >
-                          <img
-                            src={book.coverUrl}
-                            alt={book.title}
-                            referrerPolicy="no-referrer"
-                            className="w-9 h-12 object-cover rounded-md bg-slate-800 shrink-0 shadow-xs group-hover:scale-105 transition-transform"
-                          />
+                          <div className="w-9 h-12 rounded-md overflow-hidden shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                            <BookCover
+                              src={book.coverUrl}
+                              title={book.title}
+                              author={book.author}
+                              category={book.category}
+                              coverBgColor={book.coverBgColor}
+                              variant="thumb"
+                            />
+                          </div>
                           <div className="min-w-0 flex-1">
                             <h5 className="font-semibold text-xs text-slate-100 group-hover:text-indigo-300 truncate">
                               {book.title}

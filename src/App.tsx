@@ -30,6 +30,7 @@ import { CirculationReport } from './components/CirculationReport';
 import { PortalGate } from './components/PortalGate';
 import { SuperAdminModal } from './components/SuperAdminModal';
 import { LibrarySettingsModal } from './components/LibrarySettingsModal';
+import { BookCover } from './components/BookCover';
 import { initAuth, googleSignIn, logout, getAccessToken } from './lib/auth';
 import { fetchDriveFolderFiles, driveFileToBook, DEFAULT_FOLDER_ID } from './lib/googleDrive';
 import { 
@@ -69,7 +70,9 @@ import {
   Building2,
   RotateCcw,
   BookText,
-  UserCheck
+  UserCheck,
+  LayoutGrid,
+  Grid
 } from 'lucide-react';
 
 export default function App() {
@@ -163,6 +166,14 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState<Category>('Semua');
   const [sortBy, setSortBy] = useState<'popular' | 'rating' | 'newest' | 'title'>('popular');
   const [activeTab, setActiveTab] = useState<'catalog' | 'borrowed' | 'favorites' | 'history' | 'manage' | 'members' | 'reports'>('catalog');
+  const [gridDensity, setGridDensity] = useState<'compact' | 'normal'>(() => {
+    const saved = localStorage.getItem('library_catalog_density');
+    return (saved === 'normal' || saved === 'compact') ? saved : 'compact';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('library_catalog_density', gridDensity);
+  }, [gridDensity]);
 
   // Dynamically compute list of categories that actually have books
   const availableCategories = useMemo(() => {
@@ -872,9 +883,21 @@ export default function App() {
   };
 
   const handleResetDefaultBooks = () => {
-    setBooks(INITIAL_BOOKS);
-    INITIAL_BOOKS.forEach((b) => saveBookToFirestore(b).catch(console.error));
-    showToast('Katalog bank buku telah diatur ulang ke koleksi standar.');
+    const totalCount = books.length;
+    // Wipe all books from Firestore
+    books.forEach((b) => deleteBookFromFirestore(b.id).catch(console.error));
+    // Clear state & local storage
+    setBooks([]);
+    localStorage.setItem('library_books', JSON.stringify([]));
+    setFavoriteIds([]);
+    setBorrowedBooks([]);
+    if (selectedBookDetail) {
+      setSelectedBookDetail(null);
+    }
+    if (activeReadingBook) {
+      setActiveReadingBook(null);
+    }
+    showToast(`Semua buku yang terdata (${totalCount} buku) berhasil dihapus dari Bank Buku.`);
   };
 
   const handleImportDriveBooks = (importedBooks: Book[]) => {
@@ -1162,96 +1185,129 @@ export default function App() {
             </div>
 
             {/* View Mode Section Header & Dedicated Search / Filter Toolbar */}
-            <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-xs mb-8 space-y-4">
+            <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 border border-slate-200/80 shadow-xs mb-4 sm:mb-8 space-y-3 sm:space-y-4">
               
               {/* 1. Top Bar inside Card: Tab Title & Active Count */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-slate-100">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 sm:pb-3 border-b border-slate-100">
                 <div>
-                  <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
                     {activeTab === 'catalog' && (
                       <>
-                        <Library className="w-5 h-5 text-indigo-600" /> Jelajah Katalog Buku
+                        <Library className="w-5 h-5 text-indigo-600 shrink-0" /> Jelajah Katalog Buku
                       </>
                     )}
                     {activeTab === 'borrowed' && (
                       <>
-                        <BookMarked className="w-5 h-5 text-indigo-600" /> Buku Yang sedang Dipinjam
+                        <BookMarked className="w-5 h-5 text-indigo-600 shrink-0" /> Buku Sedang Dipinjam
                       </>
                     )}
                     {activeTab === 'favorites' && (
                       <>
-                        <Bookmark className="w-5 h-5 text-rose-500" /> Koleksi Favorit Saya
+                        <Bookmark className="w-5 h-5 text-rose-500 shrink-0" /> Koleksi Favorit Saya
                       </>
                     )}
                     {activeTab === 'history' && (
                       <>
-                        <Clock className="w-5 h-5 text-emerald-600" /> Riwayat Peminjaman Buku
+                        <Clock className="w-5 h-5 text-emerald-600 shrink-0" /> Riwayat Peminjaman Buku
                       </>
                     )}
                   </h2>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-[11px] sm:text-xs text-slate-500 mt-0.5">
                     Menampilkan <strong className="text-slate-800 font-semibold">{filteredBooks.length}</strong> dari {books.length} judul buku digital berkualitas.
                   </p>
                 </div>
 
-                {/* Sorting Controls */}
+                {/* Sorting Controls & Density Switcher */}
                 {activeTab !== 'history' && (
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-slate-500 font-medium whitespace-nowrap flex items-center gap-1">
-                      <SlidersHorizontal className="w-3.5 h-3.5" /> Urutkan:
-                    </span>
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as any)}
-                      className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                      <option value="popular">Paling Populer</option>
-                      <option value="rating">Rating Tertinggi</option>
-                      <option value="newest">Tahun Terbit Terbaru</option>
-                      <option value="title">Judul (A-Z)</option>
-                    </select>
+                  <div className="flex items-center gap-2 text-xs self-end sm:self-auto flex-wrap">
+                    {/* Size / Density Toggle */}
+                    <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => setGridDensity('compact')}
+                        className={`px-2 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition cursor-pointer ${
+                          gridDensity === 'compact'
+                            ? 'bg-white text-indigo-700 shadow-xs font-semibold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                        title="Tampilan buku lebih kecil (muat lebih banyak)"
+                      >
+                        <LayoutGrid className="w-3 h-3 text-indigo-600" />
+                        <span>Katalog Kecil</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGridDensity('normal')}
+                        className={`px-2 py-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition cursor-pointer ${
+                          gridDensity === 'normal'
+                            ? 'bg-white text-indigo-700 shadow-xs font-semibold'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                        title="Tampilan buku standar"
+                      >
+                        <Grid className="w-3 h-3 text-slate-500" />
+                        <span>Standar</span>
+                      </button>
+                    </div>
+
+                    {/* Sort Dropdown */}
+                    <div className="flex items-center gap-1">
+                      <span className="text-slate-500 font-medium whitespace-nowrap flex items-center gap-1 text-[11px] sm:text-xs">
+                        <SlidersHorizontal className="w-3 h-3 text-slate-400" /> Urutkan:
+                      </span>
+                      <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value as any)}
+                        className="bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
+                      >
+                        <option value="popular">Paling Populer</option>
+                        <option value="rating">Rating Tertinggi</option>
+                        <option value="newest">Tahun Terbit Terbaru</option>
+                        <option value="title">Judul (A-Z)</option>
+                      </select>
+                    </div>
                   </div>
                 )}
               </div>
 
               {/* 2. DEDICATED SEARCH & FILTER CONTROLS (Judul Buku, Penulis, Penerbit) */}
               {activeTab !== 'history' && (
-                <div className="bg-slate-50/80 border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+                <div className="bg-slate-50/80 border border-slate-200/90 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 space-y-2.5 sm:space-y-3.5">
                   
                   {/* Search Field Target Selector Tabs */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs font-semibold text-slate-600 flex items-center gap-1 mr-1">
-                        <Search className="w-3.5 h-3.5 text-indigo-600" /> Cari Berdasarkan:
+                      <span className="text-[11px] sm:text-xs font-semibold text-slate-600 flex items-center gap-1 mr-0.5 shrink-0">
+                        <Search className="w-3 h-3 text-indigo-600" /> Cari:
                       </span>
-                      <div className="inline-flex p-1 bg-slate-200/70 rounded-xl gap-1 text-xs">
+                      <div className="inline-flex p-0.5 sm:p-1 bg-slate-200/70 rounded-lg sm:rounded-xl gap-0.5 sm:gap-1 text-[11px] sm:text-xs overflow-x-auto max-w-full no-scrollbar">
                         <button
                           type="button"
                           onClick={() => setSearchField('all')}
-                          className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer flex items-center gap-1 ${
+                          className={`px-2 py-0.5 sm:px-3 sm:py-1 rounded-md sm:rounded-lg font-medium transition cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                             searchField === 'all'
                               ? 'bg-white text-indigo-700 font-semibold shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
-                          <span>🔍 Semua Bidang</span>
+                          <span>🔍 Semua</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setSearchField('title')}
-                          className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer flex items-center gap-1 ${
+                          className={`px-2 py-0.5 sm:px-3 sm:py-1 rounded-md sm:rounded-lg font-medium transition cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                             searchField === 'title'
                               ? 'bg-indigo-600 text-white font-semibold shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
                           }`}
                         >
                           <BookOpen className="w-3 h-3" />
-                          <span>Judul Buku</span>
+                          <span>Judul</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setSearchField('author')}
-                          className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer flex items-center gap-1 ${
+                          className={`px-2 py-0.5 sm:px-3 sm:py-1 rounded-md sm:rounded-lg font-medium transition cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                             searchField === 'author'
                               ? 'bg-indigo-600 text-white font-semibold shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
@@ -1263,7 +1319,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setSearchField('publisher')}
-                          className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer flex items-center gap-1 ${
+                          className={`px-2 py-0.5 sm:px-3 sm:py-1 rounded-md sm:rounded-lg font-medium transition cursor-pointer flex items-center gap-1 whitespace-nowrap ${
                             searchField === 'publisher'
                               ? 'bg-indigo-600 text-white font-semibold shadow-xs'
                               : 'text-slate-600 hover:text-slate-900'
@@ -1286,40 +1342,40 @@ export default function App() {
                           setSelectedPublisher('Semua');
                           setSelectedCategory('Semua');
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-semibold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg sm:rounded-xl transition cursor-pointer shrink-0 self-start sm:self-auto"
                       >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Reset Semua Filter</span>
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset Filter</span>
                       </button>
                     )}
                   </div>
 
                   {/* Input Search & Dropdown Filters Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-12 gap-2 sm:gap-3">
                     
                     {/* Search Text Input */}
-                    <div className="md:col-span-6 relative">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <div className="col-span-2 md:col-span-6 relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400" />
                       <input
                         type="text"
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={
                           searchField === 'title'
-                            ? 'Ketik judul buku yang dicari...'
+                            ? 'Cari nama / kata pada judul buku...'
                             : searchField === 'author'
-                            ? 'Ketik nama penulis / pengarang buku...'
+                            ? 'Cari nama penulis / pengarang...'
                             : searchField === 'publisher'
-                            ? 'Ketik nama penerbit buku...'
-                            : 'Cari judul, penulis, penerbit, ISBN, atau topik buku...'
+                            ? 'Cari nama penerbit buku...'
+                            : 'Cari judul, penulis, penerbit, ISBN, topik...'
                         }
-                        className="w-full pl-10 pr-9 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-xs"
+                        className="w-full pl-9 sm:pl-10 pr-8 py-1.5 sm:py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg sm:rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 shadow-xs"
                       />
                       {searchQuery && (
                         <button
                           type="button"
                           onClick={() => setSearchQuery('')}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition cursor-pointer"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition cursor-pointer"
                           title="Hapus pencarian"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -1327,19 +1383,19 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* Filter Penulis Dropdown */}
-                    <div className="md:col-span-3">
+                    {/* Filter Penulis Dropdown (Side by side on mobile) */}
+                    <div className="col-span-1 md:col-span-3">
                       <div className="relative">
                         <select
                           value={selectedAuthor}
                           onChange={(e) => setSelectedAuthor(e.target.value)}
-                          className={`w-full py-2 pl-3 pr-8 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-xs truncate ${
+                          className={`w-full py-1.5 sm:py-2 pl-2 sm:pl-3 pr-6 sm:pr-8 text-[11px] sm:text-xs rounded-lg sm:rounded-xl border focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-xs truncate ${
                             selectedAuthor !== 'Semua'
                               ? 'bg-indigo-50/80 border-indigo-300 text-indigo-900 font-semibold'
                               : 'bg-white border-slate-300 text-slate-700'
                           }`}
                         >
-                          <option value="Semua">✍️ Semua Penulis ({books.length})</option>
+                          <option value="Semua">✍️ Penulis ({books.length})</option>
                           {availableAuthors.filter(a => a !== 'Semua').map((author) => (
                             <option key={author} value={author}>
                               {author} ({authorCounts[author] || 0})
@@ -1349,19 +1405,19 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Filter Penerbit Dropdown */}
-                    <div className="md:col-span-3">
+                    {/* Filter Penerbit Dropdown (Side by side on mobile) */}
+                    <div className="col-span-1 md:col-span-3">
                       <div className="relative">
                         <select
                           value={selectedPublisher}
                           onChange={(e) => setSelectedPublisher(e.target.value)}
-                          className={`w-full py-2 pl-3 pr-8 text-xs sm:text-sm rounded-xl border focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-xs truncate ${
+                          className={`w-full py-1.5 sm:py-2 pl-2 sm:pl-3 pr-6 sm:pr-8 text-[11px] sm:text-xs rounded-lg sm:rounded-xl border focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer shadow-xs truncate ${
                             selectedPublisher !== 'Semua'
                               ? 'bg-indigo-50/80 border-indigo-300 text-indigo-900 font-semibold'
                               : 'bg-white border-slate-300 text-slate-700'
                           }`}
                         >
-                          <option value="Semua">🏢 Semua Penerbit ({books.length})</option>
+                          <option value="Semua">🏢 Penerbit ({books.length})</option>
                           {availablePublishers.filter(p => p !== 'Semua').map((publisher) => (
                             <option key={publisher} value={publisher}>
                               {publisher} ({publisherCounts[publisher] || 0})
@@ -1375,69 +1431,69 @@ export default function App() {
 
                   {/* Active Filter Chips Bar */}
                   {(searchQuery.trim() || selectedAuthor !== 'Semua' || selectedPublisher !== 'Semua' || selectedCategory !== 'Semua') && (
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80 text-xs">
-                      <span className="text-slate-500 font-medium">Filter Aktif:</span>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200/80 text-[11px] sm:text-xs">
+                      <span className="text-slate-500 font-medium">Filter:</span>
                       
                       {/* Search Query Chip */}
                       {searchQuery.trim() && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-100/80 text-indigo-800 border border-indigo-200 rounded-lg font-medium">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-indigo-100/80 text-indigo-800 border border-indigo-200 rounded-md sm:rounded-lg font-medium">
                           <span>
-                            {searchField === 'title' ? 'Judul' : searchField === 'author' ? 'Penulis' : searchField === 'publisher' ? 'Penerbit' : 'Kata Kunci'}: <strong>"{searchQuery}"</strong>
+                            {searchField === 'title' ? 'Judul' : searchField === 'author' ? 'Penulis' : searchField === 'publisher' ? 'Penerbit' : 'Kata'}: <strong>"{searchQuery}"</strong>
                           </span>
                           <button
                             type="button"
                             onClick={() => setSearchQuery('')}
                             className="p-0.5 hover:bg-indigo-200 rounded-full transition cursor-pointer"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-2.5 h-2.5" />
                           </button>
                         </span>
                       )}
 
                       {/* Author Chip */}
                       {selectedAuthor !== 'Semua' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-purple-100 text-purple-800 border border-purple-200 rounded-lg font-medium">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-purple-100 text-purple-800 border border-purple-200 rounded-md sm:rounded-lg font-medium">
                           <span>Penulis: <strong>{selectedAuthor}</strong></span>
                           <button
                             type="button"
                             onClick={() => setSelectedAuthor('Semua')}
                             className="p-0.5 hover:bg-purple-200 rounded-full transition cursor-pointer"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-2.5 h-2.5" />
                           </button>
                         </span>
                       )}
 
                       {/* Publisher Chip */}
                       {selectedPublisher !== 'Semua' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-100 text-blue-800 border border-blue-200 rounded-lg font-medium">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-800 border border-blue-200 rounded-md sm:rounded-lg font-medium">
                           <span>Penerbit: <strong>{selectedPublisher}</strong></span>
                           <button
                             type="button"
                             onClick={() => setSelectedPublisher('Semua')}
                             className="p-0.5 hover:bg-blue-200 rounded-full transition cursor-pointer"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-2.5 h-2.5" />
                           </button>
                         </span>
                       )}
 
                       {/* Category Chip */}
                       {selectedCategory !== 'Semua' && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg font-medium">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-md sm:rounded-lg font-medium">
                           <span>Kategori: <strong>{selectedCategory}</strong></span>
                           <button
                             type="button"
                             onClick={() => setSelectedCategory('Semua')}
                             className="p-0.5 hover:bg-emerald-200 rounded-full transition cursor-pointer"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-2.5 h-2.5" />
                           </button>
                         </span>
                       )}
 
-                      <span className="text-slate-500 ml-auto font-medium">
-                        ({filteredBooks.length} buku sesuai)
+                      <span className="text-slate-500 ml-auto font-medium text-[10px] sm:text-xs">
+                        ({filteredBooks.length} buku)
                       </span>
                     </div>
                   )}
@@ -1447,22 +1503,22 @@ export default function App() {
 
               {/* 3. Category Filter Horizontal Scroll Pills */}
               {activeTab !== 'history' && (
-                <div className="pt-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider pr-2 flex items-center gap-1 shrink-0">
-                    <Filter className="w-3.5 h-3.5" /> Kategori ({availableCategories.length - 1}):
+                <div className="pt-1 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5">
+                  <span className="text-[11px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider pr-1 flex items-center gap-1 shrink-0">
+                    <Filter className="w-3 h-3" /> Kategori:
                   </span>
                   {availableCategories.map((cat) => (
                     <button
                       key={cat}
                       onClick={() => setSelectedCategory(cat)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
+                      className={`px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium whitespace-nowrap transition cursor-pointer flex items-center gap-1 sm:gap-1.5 ${
                         selectedCategory === cat
                            ? 'bg-indigo-600 text-white shadow-xs'
                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
                       <span>{cat}</span>
-                      <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                      <span className={`text-[9px] sm:text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
                         selectedCategory === cat ? 'bg-indigo-700/80 text-white' : 'bg-slate-200/80 text-slate-500'
                       }`}>
                         {categoryCounts[cat] || 0}
@@ -1513,12 +1569,16 @@ export default function App() {
                         return (
                           <div key={idx} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="flex items-center gap-3.5">
-                              <img
-                                src={book.coverUrl}
-                                alt={book.title}
-                                referrerPolicy="no-referrer"
-                                className="w-12 h-16 object-cover rounded-lg shadow-xs"
-                              />
+                              <div className="w-12 h-16 rounded-lg overflow-hidden shrink-0 shadow-xs">
+                                <BookCover
+                                  src={book.coverUrl}
+                                  title={book.title}
+                                  author={book.author}
+                                  category={book.category}
+                                  coverBgColor={book.coverBgColor}
+                                  variant="thumb"
+                                />
+                              </div>
                               <div>
                                 <h4 className="font-semibold text-slate-900 text-sm">{book.title}</h4>
                                 <p className="text-xs text-slate-500">{book.author} &bull; {book.category}</p>
@@ -1620,7 +1680,11 @@ export default function App() {
                     </div>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                  <div className={`grid ${
+                    gridDensity === 'compact'
+                      ? 'grid-cols-2 min-[420px]:grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2 sm:gap-2.5 lg:gap-3'
+                      : 'grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-4'
+                  }`}>
                     {filteredBooks.map((book) => (
                       <BookCard
                         key={book.id}
@@ -1628,6 +1692,7 @@ export default function App() {
                         borrowedInfo={activeBorrowedMap.get(book.id)}
                         isFavorite={favoriteIds.includes(book.id)}
                         isGuest={portalSession?.role === 'guest'}
+                        density={gridDensity}
                         onSelectBook={(b) => setSelectedBookDetail(b)}
                         onReadBook={(b) => handleStartReading(b)}
                         onToggleFavorite={handleToggleFavorite}

@@ -607,16 +607,29 @@ export const AddBookModal: React.FC<AddBookModalProps> = ({
           {/* Cover URL & Presets */}
           <div>
             <label className="block font-semibold text-slate-800 mb-1 flex items-center justify-between">
-              <span>URL Gambar Sampul Buku</span>
-              <span className="text-[11px] text-slate-400">Otomatis dari thumbnail Drive atau preset</span>
+              <span>URL / Gambar Sampul Buku</span>
+              <span className="text-[11px] text-slate-400">Thumbnail Drive, upload, atau preset</span>
             </label>
-            <input
-              type="url"
-              value={coverUrl}
-              onChange={(e) => setCoverUrl(e.target.value)}
-              placeholder="https://images.unsplash.com/... atau https://drive.google.com/thumbnail?id=..."
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50 text-slate-800 mb-2"
-            />
+            <div className="flex items-center gap-2.5 mb-2">
+              {coverUrl && (
+                <div className="relative aspect-[3/4] w-11 rounded-lg overflow-hidden border border-slate-300 bg-slate-100 shrink-0 shadow-xs">
+                  <img
+                    src={coverUrl}
+                    alt="Preview Sampul"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                    onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }}
+                  />
+                </div>
+              )}
+              <input
+                type="url"
+                value={coverUrl}
+                onChange={(e) => setCoverUrl(e.target.value)}
+                placeholder="https://images.unsplash.com/... atau tautan gambar sampul"
+                className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-slate-50 text-slate-800"
+              />
+            </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] text-slate-400 flex items-center gap-1">
                 <ImageIcon className="w-3 h-3" /> Pilihan Sampul Cepat:

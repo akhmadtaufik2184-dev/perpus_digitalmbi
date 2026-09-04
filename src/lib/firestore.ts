@@ -1,6 +1,8 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { 
+  initializeFirestore,
   getFirestore, 
+  setLogLevel,
   collection, 
   doc, 
   setDoc, 
@@ -12,13 +14,29 @@ import {
 import firebaseConfig from '../../firebase-applet-config.json';
 import { Book, LibraryMember, BorrowedBook, VisitorLogRecord, LibraryProfileSettings, DEFAULT_LIBRARY_SETTINGS } from '../types';
 
+// Set Firestore log level to error to avoid noisy connection status notices
+try {
+  setLogLevel('error');
+} catch {
+  // ignore if already set
+}
+
 // Initialize Firebase App instance
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Initialize Firestore with custom databaseId if configured
-export const db = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
+// Initialize Firestore with custom databaseId and forced long-polling for stable web sandbox operation
+let firestoreDb;
+try {
+  firestoreDb = firebaseConfig.firestoreDatabaseId
+    ? initializeFirestore(app, { experimentalForceLongPolling: true }, firebaseConfig.firestoreDatabaseId)
+    : initializeFirestore(app, { experimentalForceLongPolling: true });
+} catch {
+  firestoreDb = firebaseConfig.firestoreDatabaseId
+    ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+    : getFirestore(app);
+}
+
+export const db = firestoreDb;
 
 // Collection References
 export const BOOKS_COLLECTION = 'books';
@@ -27,6 +45,38 @@ export const BORROWED_COLLECTION = 'borrowed_records';
 export const VISITOR_COLLECTION = 'visitor_logs';
 export const SETTINGS_COLLECTION = 'settings';
 export const LIBRARY_CONFIG_DOC = 'library_profile';
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+  };
+}
+
+export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: null,
+      email: null,
+    },
+    operationType,
+    path
+  };
+  console.warn('Firestore Operation Notice: ', JSON.stringify(errInfo));
+}
 
 /**
  * Real-time listener for Books Collection

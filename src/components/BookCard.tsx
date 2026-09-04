@@ -1,12 +1,14 @@
 import React from 'react';
 import { Star, Bookmark, BookOpen, Clock, CheckCircle2, UserCheck, Eye } from 'lucide-react';
 import { Book, BorrowedBook } from '../types';
+import { BookCover } from './BookCover';
 
 interface BookCardProps {
   book: Book;
   borrowedInfo?: BorrowedBook;
   isFavorite: boolean;
   isGuest?: boolean;
+  density?: 'compact' | 'normal';
   onSelectBook: (book: Book) => void;
   onReadBook: (book: Book) => void;
   onToggleFavorite: (bookId: string, e: React.MouseEvent) => void;
@@ -19,6 +21,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   borrowedInfo,
   isFavorite,
   isGuest = false,
+  density = 'compact',
   onSelectBook,
   onReadBook,
   onToggleFavorite,
@@ -26,6 +29,7 @@ export const BookCard: React.FC<BookCardProps> = ({
   onReturnBook,
 }) => {
   const isBorrowed = !!borrowedInfo && !borrowedInfo.returnedAt;
+  const isCompact = density === 'compact';
 
   // Calculate days remaining if borrowed
   let daysRemaining = 0;
@@ -38,86 +42,87 @@ export const BookCard: React.FC<BookCardProps> = ({
   return (
     <div 
       onClick={() => onSelectBook(book)}
-      className="group bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer relative"
+      className="group bg-white rounded-xl border border-slate-200/80 shadow-2xs hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer relative"
     >
       {/* Top Cover Section */}
       <div>
-        <div className="relative aspect-[3/4] w-full bg-slate-100 overflow-hidden">
-          <img
+        <div className="relative aspect-[3/4] w-full bg-slate-900 overflow-hidden">
+          <BookCover
             src={book.coverUrl}
-            alt={book.title}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-            onError={(e) => {
-              // Fallback gradient if image fails
-              (e.target as HTMLElement).style.display = 'none';
-            }}
+            title={book.title}
+            author={book.author}
+            category={book.category}
+            year={book.year}
+            coverBgColor={book.coverBgColor}
+            variant="card"
+            imgClassName="group-hover:scale-105 transition-transform duration-500"
           />
-          {/* Fallback gradient styling when image loading */}
-          <div className={`absolute inset-0 bg-gradient-to-br ${book.coverBgColor || 'from-indigo-900 to-slate-900'} p-4 flex flex-col justify-between -z-10`}>
-            <span className="text-xs uppercase tracking-wider text-indigo-200 font-semibold">{book.category}</span>
-            <div>
-              <h3 className="font-serif font-bold text-lg text-white line-clamp-2">{book.title}</h3>
-              <p className="text-xs text-slate-300 mt-1">{book.author}</p>
-            </div>
-          </div>
 
           {/* Category & Source Tag */}
-          <div className="absolute top-3 left-3 flex items-center gap-1.5">
-            <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-900/80 backdrop-blur-md text-white shadow-xs">
+          <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 flex items-center gap-1">
+            <span className="px-1.5 py-0.5 sm:px-2 sm:py-0.5 rounded-md text-[9px] sm:text-[10px] font-semibold bg-slate-900/85 backdrop-blur-md text-white shadow-xs max-w-[85px] sm:max-w-[100px] truncate">
               {book.category}
-            </span>
-            <span className="px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-600/90 backdrop-blur-md text-white shadow-xs">
-              E-Book
             </span>
           </div>
 
-          {/* Favorite Toggle Button (Shown with tooltip or disabled feel for guest) */}
+          {/* Favorite Toggle Button */}
           <button
             onClick={(e) => onToggleFavorite(book.id, e)}
-            className={`absolute top-3 right-3 p-2 rounded-full backdrop-blur-md transition shadow-xs ${
+            className={`absolute top-1.5 right-1.5 sm:top-2 sm:right-2 p-1 sm:p-1.5 rounded-full backdrop-blur-md transition shadow-xs cursor-pointer ${
               isFavorite
                 ? 'bg-rose-500 text-white'
                 : 'bg-slate-900/60 text-slate-200 hover:bg-slate-900/90 hover:text-white'
             }`}
             title={isGuest ? 'Mode Tamu: Masuk anggota untuk favorit' : isFavorite ? 'Hapus dari favorit' : 'Tambah ke favorit'}
           >
-            <Bookmark className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
+            <Bookmark className={`w-3 h-3 sm:w-3.5 sm:h-3.5 ${isFavorite ? 'fill-current' : ''}`} />
           </button>
 
           {/* Borrow Status Badge Overlay */}
           {isBorrowed && !isGuest && (
-            <div className="absolute bottom-0 inset-x-0 bg-amber-600/95 backdrop-blur-md text-white text-xs py-1.5 px-3 flex items-center justify-between font-medium">
-              <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> Dipinjam ({daysRemaining} hari lagi)
+            <div className="absolute bottom-0 inset-x-0 bg-amber-600/95 backdrop-blur-md text-white text-[9px] sm:text-[10px] py-0.5 sm:py-1 px-1.5 sm:px-2 flex items-center justify-between font-medium">
+              <span className="flex items-center gap-1 truncate">
+                <Clock className="w-2.5 h-2.5 shrink-0" /> {daysRemaining}h lagi
               </span>
-              <span className="text-[10px] uppercase bg-amber-700/80 px-1.5 py-0.5 rounded">Aktif</span>
+              <span className="text-[8px] sm:text-[9px] uppercase bg-amber-700/80 px-1 py-0.2 rounded font-bold">Aktif</span>
             </div>
           )}
         </div>
 
         {/* Content Details */}
-        <div className="p-4">
-          <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-            <span className="font-medium text-slate-600">{book.author}</span>
-            <div className="flex items-center gap-1 text-amber-500 font-semibold">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+        <div className={isCompact ? "p-2 sm:p-2.5" : "p-2.5 sm:p-3.5"}>
+          <div className="flex items-center justify-between text-[10px] text-slate-500 mb-0.5 gap-1">
+            <span className="font-medium text-slate-600 truncate">{book.author}</span>
+            <div className="flex items-center gap-0.5 text-amber-500 font-semibold shrink-0">
+              <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
               <span>{book.rating}</span>
             </div>
           </div>
 
-          <h3 className="font-semibold text-slate-900 line-clamp-1 group-hover:text-indigo-600 transition">
+          <h3 className={`font-bold text-slate-900 line-clamp-2 leading-snug group-hover:text-indigo-600 transition ${
+            isCompact ? 'text-[11px] sm:text-xs' : 'text-xs sm:text-sm'
+          }`}>
             {book.title}
           </h3>
 
-          <p className="text-xs text-slate-500 line-clamp-2 mt-1.5 leading-relaxed">
-            {book.synopsis}
-          </p>
+          {book.publisher && (
+            <p className="text-[9px] sm:text-[10px] text-indigo-600 font-medium truncate mt-0.5">
+              {book.publisher}
+            </p>
+          )}
+
+          {!isCompact && (
+            <p className="hidden sm:block text-[11px] text-slate-500 line-clamp-2 mt-1 leading-relaxed">
+              {book.synopsis}
+            </p>
+          )}
         </div>
       </div>
 
       {/* Action Footer */}
-      <div className="px-4 pb-4 pt-2 border-t border-slate-100 flex items-center gap-2">
+      <div className={`border-t border-slate-100 flex items-center gap-1 ${
+        isCompact ? 'px-2 pb-2 pt-1.5' : 'px-2.5 pb-2.5 pt-2'
+      }`}>
         {isGuest ? (
           /* Mode Tamu: HANYA melihat sinopsis */
           <button
@@ -125,10 +130,10 @@ export const BookCard: React.FC<BookCardProps> = ({
               e.stopPropagation();
               onSelectBook(book);
             }}
-            className="w-full py-2.5 px-3 text-xs font-semibold bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 rounded-xl flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
+            className="w-full py-1 sm:py-1.5 px-1.5 text-[10px] sm:text-[11px] font-semibold bg-indigo-50/80 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/70 rounded-lg flex items-center justify-center gap-1 transition shadow-xs cursor-pointer"
           >
-            <Eye className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Lihat Sinopsis</span>
+            <Eye className="w-3 h-3 text-indigo-600 shrink-0" />
+            <span>Sinopsis</span>
           </button>
         ) : isBorrowed ? (
           <>
@@ -137,26 +142,26 @@ export const BookCard: React.FC<BookCardProps> = ({
                 e.stopPropagation();
                 onReadBook(book);
               }}
-              className="flex-1 py-2 px-3 text-xs font-medium bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer"
+              className="flex-1 py-1 sm:py-1.5 px-1 text-[10px] sm:text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg flex items-center justify-center gap-1 shadow-xs transition cursor-pointer"
             >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Baca (Dipinjam)</span>
+              <BookOpen className="w-3 h-3 shrink-0" />
+              <span className="truncate">Baca</span>
             </button>
             <button
               onClick={(e) => onReturnBook(book.id, e)}
-              className="py-2 px-3 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition cursor-pointer"
+              className="py-1 sm:py-1.5 px-1.5 text-[9px] sm:text-[10px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition cursor-pointer shrink-0"
               title="Kembalikan buku ini"
             >
-              Kembalikan
+              Kembali
             </button>
           </>
         ) : (
           <button
             onClick={(e) => onBorrowBook(book.id, e)}
-            className="w-full py-2.5 px-3 text-xs font-medium bg-slate-900 hover:bg-indigo-600 text-white rounded-xl flex items-center justify-center gap-1.5 transition shadow-xs cursor-pointer"
+            className="w-full py-1 sm:py-1.5 px-1.5 text-[10px] sm:text-[11px] font-semibold bg-slate-900 hover:bg-indigo-600 text-white rounded-lg flex items-center justify-center gap-1 transition shadow-xs cursor-pointer"
           >
-            <UserCheck className="w-3.5 h-3.5" />
-            <span>Pinjam Buku untuk Membaca</span>
+            <UserCheck className="w-3 h-3 shrink-0" />
+            <span className="truncate">Pinjam</span>
           </button>
         )}
       </div>

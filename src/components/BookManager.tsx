@@ -4,6 +4,7 @@ import {
   Category, 
   BorrowedBook 
 } from '../types';
+import { BookCover } from './BookCover';
 import { 
   Database, 
   PlusCircle, 
@@ -229,11 +230,11 @@ export const BookManager: React.FC<BookManagerProps> = ({
             </button>
             <button
               onClick={() => setIsResetConfirmOpen(true)}
-              className="w-full sm:w-auto px-4 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-2xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer"
-              title="Reset ke katalog contoh bawaan"
+              className="w-full sm:w-auto px-4 py-3 bg-slate-800 hover:bg-rose-950/40 text-slate-200 hover:text-rose-200 border border-slate-700 hover:border-rose-700/50 rounded-2xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+              title="Hapus semua buku yang terdata di bank buku"
             >
-              <RotateCcw className="w-4 h-4" />
-              <span>Reset</span>
+              <RotateCcw className="w-4 h-4 text-rose-400" />
+              <span>Reset Bank Buku</span>
             </button>
           </div>
         </div>
@@ -394,12 +395,16 @@ export const BookManager: React.FC<BookManagerProps> = ({
                       {/* Cover, Title & Author */}
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <img
-                            src={book.coverUrl}
-                            alt={book.title}
-                            referrerPolicy="no-referrer"
-                            className="w-10 h-14 object-cover rounded-lg shadow-xs bg-slate-200 shrink-0"
-                          />
+                          <div className="w-10 h-14 rounded-lg overflow-hidden shadow-xs shrink-0">
+                            <BookCover
+                              src={book.coverUrl}
+                              title={book.title}
+                              author={book.author}
+                              category={book.category}
+                              coverBgColor={book.coverBgColor}
+                              variant="thumb"
+                            />
+                          </div>
                           <div className="min-w-0 max-w-xs sm:max-w-sm">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <h4 
@@ -527,12 +532,16 @@ export const BookManager: React.FC<BookManagerProps> = ({
             </div>
 
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex items-center gap-3">
-              <img
-                src={bookToDelete.coverUrl}
-                alt={bookToDelete.title}
-                referrerPolicy="no-referrer"
-                className="w-12 h-16 object-cover rounded-lg shadow-xs"
-              />
+              <div className="w-12 h-16 rounded-lg overflow-hidden shadow-xs shrink-0">
+                <BookCover
+                  src={bookToDelete.coverUrl}
+                  title={bookToDelete.title}
+                  author={bookToDelete.author}
+                  category={bookToDelete.category}
+                  coverBgColor={bookToDelete.coverBgColor}
+                  variant="thumb"
+                />
+              </div>
               <div className="min-w-0">
                 <h4 className="font-bold text-sm text-slate-900 truncate">{bookToDelete.title}</h4>
                 <p className="text-xs text-slate-500 truncate">{bookToDelete.author}</p>
@@ -603,22 +612,22 @@ export const BookManager: React.FC<BookManagerProps> = ({
         </div>
       )}
 
-      {/* 3. Reset Default Confirmation Modal */}
+      {/* 3. Reset All Confirmation Modal */}
       {isResetConfirmOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 text-slate-800 space-y-4">
-            <div className="flex items-center gap-3 text-indigo-600">
-              <div className="p-3 bg-indigo-100 rounded-2xl">
-                <RotateCcw className="w-6 h-6" />
+            <div className="flex items-center gap-3 text-rose-600">
+              <div className="p-3 bg-rose-100 rounded-2xl">
+                <Trash2 className="w-6 h-6 text-rose-600" />
               </div>
               <div>
-                <h3 className="font-bold text-base text-slate-900">Reset ke Katalog Standar</h3>
-                <p className="text-xs text-slate-500">Kembalikan daftar koleksi buku awal bawaan sistem.</p>
+                <h3 className="font-bold text-base text-slate-900">Reset & Hapus Semua Buku</h3>
+                <p className="text-xs text-slate-500">Kosongkan seluruh data buku yang terdata di Bank Buku ({books.length} buku).</p>
               </div>
             </div>
 
-            <p className="text-xs text-slate-600">
-              Tindakan ini akan mengatur ulang koleksi buku kembali ke data awal perpustakaan. Buku kustom yang ditambahkan manual akan direset.
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Apakah Anda yakin ingin menghapus <b>SEMUA ({books.length}) buku</b> yang terdata saat ini? Tindakan ini akan mengosongkan bank buku perpustakaan secara permanen sehingga Anda dapat mengelola atau mengimpor buku baru dari awal.
             </p>
 
             <div className="pt-3 flex items-center justify-end gap-3 border-t border-slate-100">
@@ -630,9 +639,10 @@ export const BookManager: React.FC<BookManagerProps> = ({
               </button>
               <button
                 onClick={handleConfirmReset}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-md transition cursor-pointer"
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md transition cursor-pointer flex items-center gap-1.5"
               >
-                Ya, Reset Katalog
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Ya, Hapus Semua Buku Terdata</span>
               </button>
             </div>
           </div>
